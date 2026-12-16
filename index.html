@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알고 보니, 크리스마스</title>
+<style>
+:root{--paper:#fffef2;--panel:#ebeade;--ink:#333;--soft:#5c5c57;--red:#b93a27;--serif:Batang,"AppleMyungjo",serif;--sans:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);word-break:keep-all}
+/* Fixed 1600x900 stage, scaled to the window by script */
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;overflow:hidden;transform-origin:0 0;cursor:default}
+#panel{position:absolute;left:0;top:0;width:600px;height:900px;background:var(--panel);transform:translateX(1600px);transition:transform .8s cubic-bezier(.3,0,.1,1);display:grid;place-items:center}
+#panel.right{transform:translateX(1000px)}
+#panel.left{transform:translateX(0)}
+#panel svg{width:470px;height:680px;overflow:visible}
+#content{position:absolute;top:60px;height:750px;left:110px;width:1380px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+#content.right{width:830px}
+#content.left{left:700px;width:800px}
+#content.enter{animation:enter .6s ease-out}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+#foot{position:absolute;left:110px;bottom:34px;font-size:22px;color:var(--soft)}
+#foot.left{left:700px}
+[data-from]{transition:opacity .5s}
+.hide{visibility:hidden;opacity:0}
+.gone{display:none!important}
+
+h1,h2{text-shadow:1px 0 currentColor,-1px 0 currentColor,0 .7px currentColor;font-family:var(--serif);font-weight:700;letter-spacing:-.03em;line-height:1.35}
+h1{font-size:116px}
+h2{font-size:78px}
+h2.answer{font-size:128px;line-height:1.2}
+h2.mid{font-size:64px}
+p{font-size:40px;line-height:1.6;margin-top:32px}
+p.sub{font-size:32px;color:var(--soft);margin-top:24px}
+strong{color:var(--red)}
+ol.pick{list-style:none;margin-top:36px;font-size:46px;line-height:1.75}
+ol.pick b{font-family:var(--serif);display:inline-block;width:64px}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:56px;margin-top:60px;width:100%}
+.rules h3{font-family:var(--serif);font-size:56px}
+.rules p{font-size:34px;margin-top:14px}
+.time{display:grid;grid-template-columns:repeat(4,1fr);gap:44px;margin-top:70px;width:100%}
+.time>div{border-top:3px solid var(--ink);padding-top:24px}
+.time b{display:block;font-family:var(--serif);font-size:54px;letter-spacing:-.03em}
+.time h3{font-size:38px;margin-top:14px}
+.time p{font-size:34px;margin-top:10px;line-height:1.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:90px;margin-top:44px;width:100%}
+.two h3{font-family:var(--serif);font-size:52px}
+.two p{font-size:34px;margin-top:18px;line-height:1.55}
+.two p.weak{border-top:2px solid var(--ink);padding-top:18px;margin-top:26px}
+.sum{display:flex;align-items:baseline;gap:44px;margin-top:60px;font-family:var(--serif);font-size:78px;font-weight:700;letter-spacing:-.03em}
+.sum span{font-family:var(--sans);font-size:38px;font-weight:400;letter-spacing:0}
+.src{margin-top:30px;font-size:25px;line-height:1.65;list-style:none;width:100%}
+.src a{color:inherit}
+.src b{display:inline-block;width:90px}
+
+/* Line art: "lit" fills in the one red element */
+svg .l{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .f{stroke:var(--ink);stroke-width:3;stroke-linejoin:round;fill:var(--panel);transition:fill .9s .35s}
+svg .w{fill:var(--panel)}
+svg text{font-family:var(--serif);font-weight:700;fill:var(--ink);text-anchor:middle;transition:fill .9s .35s,opacity .9s .35s}
+.lit svg .red{fill:var(--red)}
+.lit svg .white{fill:var(--paper)}
+.lit svg .dark{fill:var(--ink)}
+svg .after{opacity:0}
+.lit svg .after{opacity:1}
+.lit svg .before{opacity:0}
+
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:46%;overflow:auto;background:#333;color:#fffef2;padding:20px 32px;font-size:19px;line-height:1.65;display:none}
+#notes.on{display:block}
+#notes .clock{color:#dcdac6;margin-bottom:6px}
+#notes li,#help li{margin-left:1.2em}
+#help{position:fixed;inset:0;margin:auto;border:0;padding:36px 44px;background:var(--paper);color:var(--ink);font-size:20px;line-height:1.9;width:max-content;max-width:92vw;height:max-content}
+#help::backdrop{background:rgba(51,51,51,.6)}
+#help h2{font-size:30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="panel" aria-hidden="true"></div><div id="content" aria-live="polite"></div><div id="foot"></div></div>
+<div id="notes"></div>
+<dialog id="help"><h2>조작법</h2><ul>
+<li>다음: → , Space, 화면 클릭</li><li>이전: ←</li><li>처음 / 끝: Home / End</li><li>전체 화면: F</li>
+<li>진행 대본을 새 창으로: P (프로젝터를 쓸 때)</li><li>진행 대본을 이 화면에: N (연습할 때)</li><li>시계 처음부터: R</li><li>이 도움말: H</li></ul></dialog>
+<script>
+// ---------- Line art ----------
+let fir = '';
+for (let i = 0; i < 27; i++) {
+  const y = 60 + i * 20, w = 12 + i * 6.6;
+  fir += `<path class="l" d="M235 ${y} q${-w * .5} 6 ${-w} 28 M235 ${y} q${w * .5} 6 ${w} 28"/>`;
+}
+const apples = [[235,170],[195,265],[280,300],[215,375],[320,425],[145,455],[245,490],[350,560],[180,570],[95,590],[275,600]];
+const svg = inner => `<svg viewBox="0 0 470 680">${inner}</svg>`;
+const ART = {
+  fir: svg(`<path class="l" d="M235 30 V655 M150 655 H320"/>${fir}${apples.map(([x, y]) => `<circle class="f red" cx="${x}" cy="${y}" r="15"/>`).join('')}`),
+  coat: svg(`<g transform="translate(-5 85) scale(1.5)">
+    <path class="f red" d="M105 48 Q62 58 46 108 L16 222 L66 238 L96 158Z"/><path class="f red" d="M215 48 Q258 58 274 108 L304 222 L254 238 L224 158Z"/>
+    <path class="f red" d="M105 48 Q160 72 215 48 Q240 130 258 296 L62 296 Q80 130 105 48Z"/>
+    <rect class="f white" x="6" y="216" width="68" height="32" rx="16" transform="rotate(15 40 232)"/><rect class="f white" x="246" y="216" width="68" height="32" rx="16" transform="rotate(-15 280 232)"/>
+    <rect class="f white" x="143" y="58" width="34" height="240"/><rect class="f white" x="50" y="286" width="220" height="38" rx="19"/>
+    <path class="f white" d="M96 42 Q160 8 224 42 Q232 72 160 80 Q88 72 96 42Z"/><path class="f dark" d="M78 188 H242 L246 222 H74Z"/>
+    <rect class="f" x="134" y="180" width="52" height="50" rx="5"/><rect class="f dark" x="147" y="193" width="26" height="24" rx="2"/>
+    <circle class="f dark" cx="160" cy="108" r="6"/><circle class="f dark" cx="160" cy="146" r="6"/><circle class="f dark" cx="160" cy="258" r="6"/></g>`),
+  apple: svg(`<path class="f red" d="M235 235 C190 185 70 195 62 325 C56 440 140 560 200 548 Q235 536 270 548 C330 560 414 440 408 325 C400 195 280 185 235 235Z"/>
+    <path class="l" d="M235 235 Q232 165 262 120"/><path class="f" d="M250 170 Q300 95 375 125 Q335 195 250 170Z"/><path class="l" d="M250 170 Q310 150 375 125"/>`),
+  roman: svg(`<rect class="f white" x="45" y="90" width="380" height="500"/><path class="l" d="M45 190 H425 M85 440 H385 M85 480 H385 M85 520 H300"/>
+    <text class="after" x="235" y="160" font-size="46">354</text><text class="before" x="235" y="375" font-size="150">?</text>
+    <text class="after red" x="235" y="300" font-size="76">VIII</text><text class="after red" x="235" y="385" font-size="60">KAL. IAN.</text>`),
+  deer: svg(`<path class="l" d="M185 235 Q150 170 95 150 M150 187 Q140 130 155 85 M118 160 Q80 130 70 90 M285 235 Q320 170 375 150 M320 187 Q330 130 315 85 M352 160 Q390 130 400 90"/>
+    <path class="f" d="M165 290 Q95 245 60 285 Q95 345 170 335Z"/><path class="f" d="M305 290 Q375 245 410 285 Q375 345 300 335Z"/>
+    <path class="f" d="M235 225 C165 225 145 290 165 370 C178 425 165 470 180 520 C195 570 275 570 290 520 C305 470 292 425 305 370 C325 290 305 225 235 225Z"/>
+    <circle cx="198" cy="350" r="9" fill="#333"/><circle cx="272" cy="350" r="9" fill="#333"/><circle class="f red" cx="235" cy="482" r="38"/><path class="l" d="M210 540 Q235 552 260 540"/>`),
+  bell: svg(`<path class="l" d="M235 130 V165"/><circle class="f" cx="235" cy="112" r="20"/><circle class="f" cx="235" cy="528" r="36"/>
+    <path class="f red" d="M235 160 C140 160 130 270 122 360 Q115 440 65 495 H405 Q355 440 348 360 C340 270 330 160 235 160Z"/><path class="l" d="M113 420 H357"/>`),
+  chi: svg(`<text class="red" x="235" y="475" font-size="430">Χ</text>`),
+  day: svg(`<rect class="f white" x="55" y="130" width="360" height="430"/><path class="l" d="M55 225 H415 M145 100 V155 M325 100 V155"/><text x="235" y="200" font-size="44">12월</text><text class="red" x="235" y="460" font-size="200">25</text>`)
+};
+
+// ---------- Slides ----------
+// panel: side per step (last one repeats). lit: step at which the red appears.
+// data-only = shown on that step only, data-from = shown from that step on.
+const quiz = (q, a, text, sub) => `<div data-only="0"><p class="sub">O일까, X일까?</p><h2>${q}</h2></div><div data-only="1"><h2 class="answer">${a}</h2><p>${text}</p>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+const S = [
+ {part:'시작', min:1, panel:['right'], art:'fir', html:`<h1>알고 보니,<br>크리스마스</h1><p>익숙한 풍경의 진짜 유래</p>`,
+  note:['인사하고 주제를 소개합니다.','"크리스마스를 모르는 사람은 없죠. 그런데 우리가 아는 이야기, 정말 사실일까요?"']},
+ {part:'시작', min:2, panel:['right'], art:'fir', html:`<h2>크리스마스 하면<br>떠오르는 것<br>세 가지</h2><p>1분 동안 적고, 짝과 비교해 보세요.</p>`,
+  note:['1분 동안 적고, 1분 동안 짝과 비교합니다.','겹친 것을 두세 명에게 물어봅니다. 산타, 트리, 선물이 많이 나올 거예요.','"이렇게 똑같이 떠올리는 장면은 언제, 누가 만들었을까요?"']},
+ {part:'시작', min:2, steps:3, html:`<h2>오늘은 우리가 조사관</h2><div class="rules"><div><h3>추측</h3><p>답을 듣기 전에 내 생각을 먼저 정한다.</p></div><div data-from="1"><h3>증거</h3><p>언제, 어디에 남은 기록인지 살핀다.</p></div><div data-from="2"><h3>판정</h3><p>확실한 것과 추정인 것을 나눈다.</p></div></div>`,
+  note:['키를 누를 때마다 하나씩 나옵니다.','"틀려도 괜찮아요. 오늘은 추측이 빗나갈수록 재미있습니다."','유래에는 확실하지 않은 이야기도 많다고 미리 말해 둡니다.']},
+
+ {part:'산타', min:2, steps:1, panel:['right'], art:'coat', html:`<h2>산타의 빨간 옷은<br>콜라 회사가<br>만들었다?</h2><p>그렇다, 아니다. 손을 들어 봅시다.</p>`,
+  note:['손을 들게 하고, 양쪽 인원을 칠판에 적어 둡니다.','양쪽에서 한 명씩 이유를 듣습니다. 어디서 들었는지도 물어보세요.','아직 답은 말하지 않습니다.']},
+ {part:'산타', min:2, panel:['left'], art:'coat', lit:0, html:`<h2 class="answer">아니다.</h2><p>유명한 콜라 산타 광고는 <strong>1931년</strong>에 시작됐다. 빨간 옷 산타는 그보다 먼저 있었다.</p><p class="sub">코카콜라 회사도 그렇게 설명한다.</p>`,
+  note:['칠판의 투표 결과와 비교합니다.','콜라 회사가 빨간 옷을 처음 만든 것은 아니지만, 광고가 이 모습을 널리 굳힌 것은 맞습니다.','"그럼 산타는 처음부터 이런 모습이었을까요?"로 다음 화면을 엽니다.']},
+ {part:'산타', min:3, steps:4, html:`<h2>산타는 조금씩 변했다</h2><div class="time"><div><b>4세기</b><h3>니콜라우스 주교</h3><p>몰래 선물을 주었다는 이야기가 전해진다.</p></div><div data-from="1"><b>1823년</b><h3>미국의 시 한 편</h3><p>순록 여덟 마리가 끄는 썰매를 탄다.</p></div><div data-from="2"><b>1881년</b><h3>나스트의 그림</h3><p>둥근 몸과 흰 수염. 흑백 판화였다.</p></div><div data-from="3"><b>1931년</b><h3>콜라 광고</h3><p>빨간 옷의 다정한 산타가 널리 퍼진다.</p></div></div>`,
+  note:['니콜라우스는 지금의 튀르키예에 있던 도시 미라의 주교입니다. 네덜란드어 이름 "신터클라스"가 미국에서 "산타클로스"가 되었습니다.','1823년 시는 「성 니콜라스의 방문」입니다.','토머스 나스트는 미국의 만화가입니다. 1881년 잡지에 실린 이 그림은 흑백이었고, 색을 입힌 모습은 나중에 알려졌습니다.','한 사람이 만든 것이 아니라 여러 시대가 덧그렸다는 점을 강조합니다.']},
+ {part:'산타', min:2, panel:['right'], art:'coat', lit:0, html:`<h2 class="mid">그런데 왜 많은 사람이<br>콜라 회사가 만들었다고<br>믿게 됐을까?</h2><p>짝과 1분 동안 이야기해 보세요.</p>`,
+  note:['1분 이야기하고 두 팀의 의견을 듣습니다.','나올 만한 답: 광고를 자주 봐서, 콜라 색과 같아서, 이야기가 재미있어서.','"많이 본 것과 처음인 것은 다르다"로 정리합니다.']},
+
+ {part:'트리', min:2, steps:1, panel:['right'], art:'fir', html:`<h2>400여 년 전 트리에<br>달려 있던 것은?</h2><ol class="pick"><li><b>1</b>유리 공</li><li><b>2</b>사과</li><li><b>3</b>전구</li></ol>`,
+  note:['1번, 2번, 3번 순서로 손을 들게 합니다.','힌트: "그때 집에서 쉽게 구할 수 있던 것은 무엇일까요?"']},
+ {part:'트리', min:1, panel:['left'], art:'fir', lit:0, html:`<h2 class="answer">사과.</h2><p><strong>1605년</strong> 스트라스부르의 기록에는 전나무에 종이 장미, 사과, 얇은 과자를 매달았다고 나온다.</p>`,
+  note:['스트라스부르는 지금의 프랑스 동쪽, 독일과 맞닿은 도시입니다.','장식한 트리를 다룬 오래된 기록으로 자주 꼽힙니다. 세계 최초의 트리가 어디였는지는 의견이 갈립니다.']},
+ {part:'트리', min:2, panel:['right'], art:'apple', lit:0, steps:2, html:`<h2>왜 하필 사과일까?</h2><p>중세 유럽에서는 12월 24일 무렵 아담과 이브 연극을 했다. 무대에는 사과를 매단 <strong>낙원 나무</strong>가 있었다.</p><p data-from="1">이 나무가 트리의 조상이라는 설이 있다.</p>`,
+  note:['먼저 묻습니다. "아담과 이브 이야기에서 나무에 달린 열매는?"','연극의 낙원 나무가 트리로 이어졌다는 것은 유력한 설이지, 확정된 사실은 아닙니다. 처음에 정한 "판정" 규칙을 떠올리게 하세요.']},
+ {part:'트리', min:2, steps:4, html:`<h2>사과에서 전구까지</h2><div class="time"><div><b>1605년</b><h3>사과와 과자</h3><p>집 안의 전나무를 먹을거리로 꾸민다.</p></div><div data-from="1"><b>19세기 중엽</b><h3>유리 장식</h3><p>독일 라우샤의 장인들이 유리를 불어 만든다.</p></div><div data-from="2"><b>1848년</b><h3>왕실의 트리</h3><p>영국 여왕 가족의 그림이 신문에 실려 유행한다.</p></div><div data-from="3"><b>1882년</b><h3>전구 트리</h3><p>뉴욕의 에드워드 존슨이 전구 80개를 단다.</p></div></div>`,
+  note:['1848년 그림에는 빅토리아 여왕과 앨버트 공, 아이들이 트리 주위에 모여 있습니다.','존슨은 에디슨의 동료였습니다. 전구는 빨강, 하양, 파랑이었습니다.','"오늘날의 동그란 장식을 보면 무엇이 떠오르나요?" 하고 사과와 연결해 봅니다.']},
+ {part:'트리', min:1, panel:['right'], art:'fir', lit:0, html:`<h2 class="mid">200년 뒤 사람들이<br>우리 트리를 본다면<br>무엇을 궁금해할까?</h2>`,
+  note:['한두 명의 답만 가볍게 듣습니다.','"지금 우리가 하는 장식도 언젠가는 유래가 됩니다."']},
+
+ {part:'날짜', min:1, steps:1, panel:['right'], art:'roman', html:`<h2>성경에는<br>예수가 태어난 날이<br>적혀 있을까?</h2><p>있다, 없다. 손을 들어 봅시다.</p>`,
+  note:['손을 들게 하고 바로 다음으로 넘어갑니다.','종교를 평가하는 시간이 아니라, 날짜의 기록을 찾아보는 시간이라고 말해 둡니다.']},
+ {part:'날짜', min:2, panel:['left'], art:'roman', lit:0, html:`<h2 class="answer">없다.</h2><p>12월 25일을 적은 가장 오래된 자료는 <strong>354년</strong> 로마에서 만든 달력 책이다.</p><p class="sub">VIII KAL. IAN.은 1월 1일부터 거꾸로 여덟째 날, 곧 12월 25일이다.</p>`,
+  note:['예수가 태어났다고 보는 때부터 300년도 더 지난 뒤의 자료입니다.','로마식 날짜 세기를 함께 해 봅니다. 1월 1일을 첫째 날로 치고 거꾸로 셉니다: 1월 1일, 12월 31일, 30일, 29일, 28일, 27일, 26일, 25일. 여덟째가 25일입니다.']},
+ {part:'날짜', min:3, steps:3, html:`<h2>왜 12월 25일이 됐을까?</h2><div class="two"><div><h3>계산설</h3><p>예수가 3월 25일에 잉태됐다고 믿고, 거기서 아홉 달을 세었다.</p><p class="weak" data-from="2">약점: 왜 3월 25일로 보았는지가 분명하지 않다.</p></div><div data-from="1"><h3>태양신 축제설</h3><p>로마에서 태양신을 기리던 날에 맞추어 정했다.</p><p class="weak" data-from="2">약점: 축제가 먼저였다는 증거가 약하다.</p></div></div>`,
+  note:['설명을 하나씩 열고, 마지막에 두 약점을 함께 보여 줍니다.','3월 25일은 옛 기독교 저술가들이 예수가 죽은 날로도 여긴 날짜입니다.','인터넷에는 태양신 축제설이 정답처럼 나올 때가 많지만, 학자들의 의견은 갈립니다.']},
+ {part:'날짜', min:2, steps:1, html:`<h2>여러분의 판정은?</h2><ol class="pick"><li><b>1</b>계산설이 더 그럴듯하다</li><li><b>2</b>태양신 축제설이 더 그럴듯하다</li><li><b>3</b>아직 알 수 없다</li></ol><p>고른 이유를 한 문장으로 말해 보세요.</p>`,
+  note:['번호마다 한 명씩 이유를 듣습니다.','정답은 없습니다. "아직 알 수 없다"도 증거를 살핀 훌륭한 판정이라고 말해 주세요.','시간이 남으면: 러시아 정교회 등은 옛 달력인 율리우스력을 써서, 지금 달력으로 1월 7일에 크리스마스를 지냅니다.']},
+
+ {part:'퀴즈', min:1, html:`<h2>진짜일까, 가짜일까?</h2><p>모둠마다 의논해서 팔로 O나 X를 만들어 주세요.</p><p>모두 네 문제입니다.</p>`,
+  note:['네 명 안팎으로 모둠을 나눕니다.','문제마다 30초 의논하고, "하나, 둘, 셋"에 동시에 들게 합니다.','점수는 칠판에 적습니다.']},
+ {part:'퀴즈', min:1.5, steps:2, panel:['right','left'], art:'deer', lit:1, html:quiz('루돌프는 회사의<br>홍보용 이야기에서<br>태어났다','O, 진짜','<strong>1939년</strong> 미국 몽고메리 워드 백화점이 나눠 준 어린이책의 주인공이다.','쓴 사람은 광고 문구를 쓰던 직원 로버트 메이.'),
+  note:['반전 포인트: 콜라 회사가 산타의 빨간 옷을 만든 것은 아니지만, 루돌프는 정말 회사가 만들었습니다.','1823년 시에 나온 순록 여덟 마리에는 루돌프가 없었습니다.']},
+ {part:'퀴즈', min:1.5, steps:2, panel:['right','left'], art:'bell', lit:1, html:quiz('〈징글벨〉의<br>영어 원곡에는<br>크리스마스라는<br>말이 나온다','X, 가짜','눈길에서 썰매를 타는 노래다. <strong>1857년</strong>에 나온 처음 제목에도 썰매만 나온다.'),
+  note:['원래 제목은 "One Horse Open Sleigh"입니다.','우리말 번역 가사는 다를 수 있으니 영어 원곡 기준이라고 말해 주세요.']},
+ {part:'퀴즈', min:1.5, steps:2, panel:['right','left'], art:'chi', lit:1, html:quiz('Xmas의 X는<br>별 뜻 없이<br>줄여 쓴 것이다','X, 가짜','그리스어로 그리스도를 뜻하는 낱말 Χριστός의 <strong>첫 글자</strong>다. 이름은 ‘키’라고 읽는다.'),
+  note:['모양은 영어 X와 같지만 그리스 글자 "키"입니다.','Χριστός는 "크리스토스"라고 읽습니다.']},
+ {part:'퀴즈', min:1.5, steps:2, panel:['right','left'], art:'day', lit:1, html:quiz('12월 25일은<br>1949년에 우리나라<br>공휴일 규정에<br>들어갔다','O, 진짜','<strong>1949년</strong> 6월에 만든 규정에 ‘기독탄생일’이라는 이름으로 들어 있다.'),
+  note:['정부 수립 이듬해입니다. 규정의 이름은 「관공서의 공휴일에 관한 건」입니다.','점수를 합쳐 가장 많이 맞힌 모둠에 박수를 보냅니다.']},
+
+ {part:'정리', min:1, panel:['left'], art:'fir', lit:0, html:`<h2 class="mid">전통은 처음부터<br>완성되어 있지 않았다.<br>사람들이 조금씩<br>덧붙여 왔다.</h2>`,
+  note:['산타, 트리, 날짜를 한 번씩 짚습니다.','산타는 시와 그림과 광고가, 트리는 연극과 장인과 신문이, 날짜는 옛사람들의 계산과 믿음이 만들었습니다.']},
+ {part:'정리', min:2, panel:['right'], art:'coat', lit:0, html:`<h2 class="mid">알고 보니,<br>__________ 였다.</h2><p>오늘 가장 놀란 사실로 빈칸을 채워 보세요.</p>`,
+  note:['1분 동안 쓰고, 세 명 정도가 발표합니다.','마무리: "올해 크리스마스에는 가족에게 하나만 들려주세요."','다음 화면은 출처입니다. 질문을 받을 때 띄워 둡니다.']},
+ {part:'출처', min:0, html:`<h2 class="mid">출처</h2><ul class="src">
+  <li><b>산타</b><a href="https://www.coca-colacompany.com/about-us/history/haddon-sundblom-and-the-coca-cola-santas">Coca-Cola Company</a>, <a href="https://library.osu.edu/site/thomasnast/merry-old-santa-claus/">오하이오 주립대 도서관</a>, <a href="https://www.history.com/articles/who-was-st-nicholas">HISTORY</a>, <a href="https://snopes.com/cokelore/santa.asp">Snopes</a></li>
+  <li><b>트리</b><a href="https://www.history.com/articles/history-of-christmas-trees">HISTORY</a>, <a href="https://www.history.com/articles/electric-christmas-tree-lights">HISTORY(전구)</a>, <a href="https://www.snopes.com/articles/465745/first-christmas-tree/">Snopes</a></li>
+  <li><b>날짜</b><a href="https://www.livescience.com/why-christmas-celebrated-december-25">Live Science</a>, <a href="https://www.nationalgeographic.com/history/article/christmas-jesus-birthday-ancient-rome-saturnalia-sol-invictus">National Geographic</a></li>
+  <li><b>퀴즈</b><a href="https://www.npr.org/2015/12/25/461005670/the-history-of-rudolph-the-red-nosed-reindeer">NPR</a>, <a href="https://www.history.com/articles/the-origins-of-6-classic-christmas-songs">HISTORY(캐럴)</a>, <a href="https://www.history.com/articles/xmas-origin-christmas-nickname">HISTORY(Xmas)</a>, <a href="https://ko.wikisource.org/wiki/관공서의공휴일에관한건_(제124호)">위키문헌(공휴일 규정)</a></li></ul><p class="sub">그림은 모두 이 자료를 위해 새로 그렸습니다.</p>`,
+  note:['질문을 받습니다. 모르는 질문은 "같이 찾아보자"고 해도 좋습니다.']}
+];
+
+// ---------- Engine ----------
+const $ = id => document.getElementById(id);
+const stage = $('stage'), panel = $('panel'), content = $('content'), foot = $('foot'), notes = $('notes'), help = $('help');
+let i = 0, step = 0, startedAt = null, presenter = null, shown = -1, artNow = '';
+const stepsOf = s => s.steps || 1;
+
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = `scale(${k}) translate(-50%,-50%)`;
+}
+function render() {
+  const s = S[i], side = s.panel ? s.panel[Math.min(step, s.panel.length - 1)] : '';
+  if (s.art && s.art !== artNow) { panel.innerHTML = ART[s.art]; artNow = s.art; void panel.offsetWidth; }
+  panel.className = side + (s.lit !== undefined && step >= s.lit ? ' lit' : '');
+  if (shown !== i || (s.panel && s.panel.length > 1)) {
+    if (shown !== i) content.innerHTML = s.html;
+    content.className = side; void content.offsetWidth; content.classList.add('enter');
+  }
+  shown = i;
+  content.querySelectorAll('[data-from]').forEach(e => e.classList.toggle('hide', step < +e.dataset.from));
+  content.querySelectorAll('[data-only]').forEach(e => e.classList.toggle('gone', step !== +e.dataset.only));
+  foot.className = side;
+  foot.textContent = i ? `${s.part}  ${i + 1} / ${S.length}` : '';
+  history.replaceState(null, '', `#${i + 1}.${step}`);
+  drawNotes();
+}
+function go(d) {
+  if (d > 0) {
+    if (startedAt === null) startedAt = Date.now();
+    if (step < stepsOf(S[i]) - 1) step++;
+    else if (i < S.length - 1) { i++; step = 0; }
+    else return;
+  } else if (step > 0) step--;
+  else if (i > 0) { i--; step = stepsOf(S[i]) - 1; }
+  else return;
+  render();
+}
+const clock = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+function clockText() {
+  const due = S.slice(0, i + 1).reduce((t, s) => t + s.min, 0);
+  return `지난 시간 ${clock(startedAt === null ? 0 : (Date.now() - startedAt) / 1000)} · 이 화면은 ${clock(due * 60)}까지`;
+}
+function notesHTML() {
+  const s = S[i], next = S[i + 1];
+  const left = stepsOf(s) - 1 - step;
+  const title = next ? next.html.match(/<h[12][^>]*>(.*?)<\/h[12]>/)[1].replace(/<br>/g, ' ') : '끝';
+  return `<div class="clock">${clockText()}</div><ul>${s.note.map(n => `<li>${n}</li>`).join('')}</ul><div class="clock" style="margin-top:8px">${left ? `이 화면에서 ${left}번 더 누름 · ` : ''}다음: ${title}</div>`;
+}
+function drawNotes() {
+  const html = notesHTML();
+  notes.innerHTML = html;
+  if (presenter && !presenter.closed) presenter.document.getElementById('n').innerHTML = `<h1>${S[i].part} ${i + 1} / ${S.length}</h1>` + html;
+}
+function openPresenter() {
+  if (presenter && !presenter.closed) return presenter.focus();
+  presenter = open('', 'christmas-notes', 'width=760,height=620');
+  if (!presenter) { notes.classList.add('on'); return; }
+  presenter.document.documentElement.innerHTML = '<head><title>진행 대본</title><style>body{background:#fffef2;color:#333;font:24px/1.7 "Malgun Gothic",sans-serif;padding:28px 36px;word-break:keep-all}h1{font-size:24px}ul{margin:16px 0;padding-left:1.2em}li{margin-bottom:10px}.clock{color:#5c5c57;font-size:22px}</style></head><body><div id="n"></div></body>';
+  presenter.document.addEventListener('keydown', onKey);
+  drawNotes();
+}
+function onKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (help.open) { if (k === 'h') help.close(); return; }
+  if (['arrowright', 'pagedown', ' '].includes(k)) go(1);
+  else if (['arrowleft', 'pageup'].includes(k)) go(-1);
+  else if (k === 'home') { i = step = 0; render(); }
+  else if (k === 'end') { i = S.length - 1; step = 0; render(); }
+  else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (k === 'n') notes.classList.toggle('on');
+  else if (k === 'p') openPresenter();
+  else if (k === 'r') { startedAt = Date.now(); drawNotes(); }
+  else if (k === 'h') help.showModal();
+  else return;
+  e.preventDefault();
+}
+addEventListener('keydown', onKey);
+stage.addEventListener('click', e => { if (!e.target.closest('a')) go(1); });
+help.addEventListener('click', () => help.close());
+addEventListener('resize', fit);
+// Update only the clock line each second so scrolled notes stay put
+setInterval(() => {
+  const docs = [document, presenter && !presenter.closed ? presenter.document : null];
+  for (const d of docs) { const c = d && d.querySelector('.clock'); if (c) c.textContent = clockText(); }
+}, 1000);
+// Restore the position after a reload
+const m = location.hash.match(/^#(\d+)\.(\d+)$/);
+if (m) { i = Math.min(Math.max(+m[1] - 1, 0), S.length - 1); step = Math.min(+m[2], stepsOf(S[i]) - 1); }
+fit(); render();
+</script>
+</body>
+</html>
